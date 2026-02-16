@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monster Catching Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: white;
+        }
+
+        .game-container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .game-area {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 3px solid rgba(255,255,255,0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .monster {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        .monster:hover {
+            transform: scale(1.1);
+        }
+
+        .monster:active {
+            transform: scale(0.9);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes catch {
+            0% { transform: scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: scale(0) rotate(360deg); opacity: 0; }
+        }
+
+        .catching {
+            animation: catch 0.5s ease-out forwards;
+        }
+
+        .controls {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        button {
+            background: rgba(255,255,255,0.3);
+            border: 2px solid white;
+            color: white;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: rgba(255,255,255,0.5);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .message {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 1.2em;
+            min-height: 30px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 1000;
+        }
+
+        .game-over h2 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+
+        .game-over p {
+            font-size: 1.3em;
+            margin-bottom: 25px;
+        }
+
+        .collection {
+            margin-top: 20px;
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .collection h3 {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .monster-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .monster-badge {
+            background: rgba(255,255,255,0.3);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 1.5em;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎮 Monster Catching Game</h1>
+        
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-label">Score</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Time Left</div>
+                <div class="stat-value" id="timer">60</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Caught</div>
+                <div class="stat-value" id="caught">0</div>
+            </div>
+        </div>
+
+        <div class="game-area" id="gameArea"></div>
+
+        <div class="message" id="message">Click START to begin!</div>
+
+        <div class="controls">
+            <button id="startBtn" onclick="startGame()">START GAME</button>
+        </div>
+
+        <div class="collection">
+            <h3>🏆 Monster Collection</h3>
+            <div class="monster-list" id="monsterList">
+                <span style="opacity: 0.5;">Catch monsters to fill your collection!</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        let gameActive = false;
+        let score = 0;
+        let timeLeft = 60;
+        let monstersActive = [];
+        let timerInterval;
+        let spawnInterval;
+        let caughtCount = 0;
+        let monsterCollection = {};
+
+        // Monster types with different point values
+        const monsterTypes = [
+            { emoji: '👾', points: 10, name: 'Alien', spawnRate: 0.3 },
+            { emoji: '👻', points: 15, name: 'Ghost', spawnRate: 0.25 },
+            { emoji: '🐉', points: 25, name: 'Dragon', spawnRate: 0.15 },
+            { emoji: '🦖', points: 20, name: 'Dino', spawnRate: 0.2 },
+            { emoji: '🐙', points: 12, name: 'Octopus', spawnRate: 0.25 },
+            { emoji: '🦑', points: 18, name: 'Squid', spawnRate: 0.2 },
+            { emoji: '🐲', points: 30, name: 'Mythic Dragon', spawnRate: 0.1 },
+            { emoji: '👹', points: 22, name: 'Oni', spawnRate: 0.15 },
+            { emoji: '🤖', points: 16, name: 'Robot', spawnRate: 0.2 }
+        ];
+
+        function startGame() {
+            // Reset game state
+            gameActive = true;
+            score = 0;
+            timeLeft = 60;
+            caughtCount = 0;
+            monstersActive = [];
+            monsterCollection = {};
+            
+            // Clear game area
+            document.getElementById('gameArea').innerHTML = '';
+            
+            // Update UI
+            updateStats();
+            document.getElementById('message').textContent = 'Catch the monsters!';
+            document.getElementById('startBtn').textContent = 'RESTART';
+            document.getElementById('monsterList').innerHTML = '<span style="opacity: 0.5;">Catch monsters to fill your collection!</span>';
+            
+            // Start timer
+            timerInterval = setInterval(updateTimer, 1000);
+            
+            // Start spawning monsters
+            spawnMonster();
+            spawnInterval = setInterval(spawnMonster, 1500);
+        }
+
+        function updateTimer() {
+            timeLeft--;
+            updateStats();
+            
+            if (timeLeft <= 0) {
+                endGame();
+            } else if (timeLeft <= 10) {
+                document.getElementById('timer').style.color = '#ff6b6b';
+            }
+        }
+
+        function spawnMonster() {
+            if (!gameActive) return;
+            
+            // Select random monster type based on spawn rates
+            const monster = selectRandomMonster();
+            
+            const gameArea = document.getElementById('gameArea');
+            const monsterElement = document.createElement('div');
+            monsterElement.className = 'monster';
+            monsterElement.innerHTML = monster.emoji;
+            monsterElement.style.fontSize = '60px';
+            
+            // Random position
+            const maxX = gameArea.clientWidth - 80;
+            const maxY = gameArea.clientHeight - 80;
+            monsterElement.style.left = Math.random() * maxX + 'px';
+            monsterElement.style.top = Math.random() * maxY + 'px';
+            
+            // Add click handler
+            monsterElement.onclick = () => catchMonster(monsterElement, monster);
+            
+            gameArea.appendChild(monsterElement);
+            monstersActive.push(monsterElement);
+            
+            // Remove monster after 3 seconds if not caught
+            setTimeout(() => {
+                if (monsterElement.parentNode && !monsterElement.classList.contains('catching')) {
+                    monsterElement.remove();
+                    monstersActive = monstersActive.filter(m => m !== monsterElement);
+                }
+            }, 3000);
+        }
+
+        function selectRandomMonster() {
+            const rand = Math.random();
+            let cumulative = 0;
+            
+            for (const monster of monsterTypes) {
+                cumulative += monster.spawnRate;
+                if (rand <= cumulative) {
+                    return monster;
+                }
+            }
+            
+            return monsterTypes[0];
+        }
+
+        function catchMonster(element, monster) {
+            if (!gameActive || element.classList.contains('catching')) return;
+            
+            element.classList.add('catching');
+            score += monster.points;
+            caughtCount++;
+            
+            // Add to collection
+            if (!monsterCollection[monster.name]) {
+                monsterCollection[monster.name] = { emoji: monster.emoji, count: 0 };
+            }
+            monsterCollection[monster.name].count++;
+            
+            updateStats();
+            updateCollection();
+            showMessage(`+${monster.points} ${monster.name}!`);
+            
+            setTimeout(() => {
+                element.remove();
+                monstersActive = monstersActive.filter(m => m !== element);
+            }, 500);
+        }
+
+        function updateStats() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('timer').textContent = timeLeft;
+            document.getElementById('caught').textContent = caughtCount;
+        }
+
+        function updateCollection() {
+            const listElement = document.getElementById('monsterList');
+            listElement.innerHTML = '';
+            
+            for (const [name, data] of Object.entries(monsterCollection)) {
+                const badge = document.createElement('div');
+                badge.className = 'monster-badge';
+                badge.textContent = `${data.emoji} x${data.count}`;
+                badge.title = name;
+                listElement.appendChild(badge);
+            }
+            
+            if (Object.keys(monsterCollection).length === 0) {
+                listElement.innerHTML = '<span style="opacity: 0.5;">Catch monsters to fill your collection!</span>';
+            }
+        }
+
+        function showMessage(text) {
+            const messageElement = document.getElementById('message');
+            messageElement.textContent = text;
+            messageElement.style.transform = 'scale(1.2)';
+            setTimeout(() => {
+                messageElement.style.transform = 'scale(1)';
+            }, 200);
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            clearInterval(spawnInterval);
+            
+            // Remove all active monsters
+            monstersActive.forEach(monster => monster.remove());
+            monstersActive = [];
+            
+            // Show game over message
+            const gameArea = document.getElementById('gameArea');
+            const gameOverDiv = document.createElement('div');
+            gameOverDiv.className = 'game-over';
+            gameOverDiv.innerHTML = `
+                <h2>🎉 Game Over!</h2>
+                <p>Final Score: ${score}</p>
+                <p>Monsters Caught: ${caughtCount}</p>
+                <p>Unique Types: ${Object.keys(monsterCollection).length}</p>
+                <button onclick="startGame()">PLAY AGAIN</button>
+            `;
+            gameArea.appendChild(gameOverDiv);
+            
+            document.getElementById('message').textContent = 'Click PLAY AGAIN to start a new game!';
+            document.getElementById('timer').style.color = 'white';
+        }
+    </script>
+</body>
+</html>
